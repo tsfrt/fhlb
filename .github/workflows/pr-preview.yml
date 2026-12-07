@@ -26,7 +26,10 @@ env:
 
 jobs:
   preview:
-    runs-on: ubuntu-latest
+    # Self-hosted runner lives on an IP-allowlisted network. The guard ensures
+    # this never executes for pull requests opened from a fork (public repo).
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - uses: databricks/setup-cli@main
