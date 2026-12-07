@@ -47,6 +47,10 @@ jobs:
       - name: Apply production database migrations (Prisma / SQL)
         run: uv run --with "psycopg[binary]" python db/migrate.py
 
+      - name: Build app (frontend + wheel -> .build)
+        working-directory: app
+        run: apx build
+
       - name: Deploy + release the production app
         working-directory: app
         run: |

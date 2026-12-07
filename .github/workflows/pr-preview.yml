@@ -40,6 +40,10 @@ jobs:
           curl -fsSL https://databricks-solutions.github.io/apx/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      - name: Build app (frontend + wheel -> .build)
+        working-directory: app
+        run: apx build
+
       - name: Validate bundles
         run: |
           (cd pipeline && databricks bundle validate -t s6slm9)
