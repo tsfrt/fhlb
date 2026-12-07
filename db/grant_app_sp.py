@@ -8,13 +8,15 @@ import socket
 import time
 import uuid
 
+import os
+
 import psycopg
 from databricks.sdk import WorkspaceClient
 
-PROFILE = "fevm-serverless-stable-blj52t"
-INSTANCE = "fhlb-lakebase"
-APP_DB = "fhlb_app"
-SP_CLIENT_ID = "79bc1f41-4f71-4f13-b70a-06675cea69d4"
+PROFILE = os.environ.get("FHLB_PROFILE", "fevm-serverless-stable-blj52t")
+INSTANCE = os.environ.get("FHLB_LAKEBASE_INSTANCE", "fhlb-lakebase")
+APP_DB = os.environ.get("FHLB_LAKEBASE_DB", "fhlb_app")
+SP_CLIENT_ID = os.environ.get("FHLB_APP_SP_CLIENT_ID", "79bc1f41-4f71-4f13-b70a-06675cea69d4")
 
 w = WorkspaceClient(profile=PROFILE)
 inst = w.database.get_database_instance(name=INSTANCE)

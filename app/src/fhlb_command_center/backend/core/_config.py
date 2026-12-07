@@ -52,8 +52,12 @@ class AppConfig(BaseSettings):
     briefing_engine: str = Field(default="gateway")
 
     # --- Lakebase ---
+    # Provisioned tier: instance name. Autoscaling tier: set lakebase_endpoint to
+    # a full endpoint path (projects/<id>/branches/<id>/endpoints/<id>) and the
+    # app connects via the Postgres (Autoscaling) API instead.
     lakebase_instance: str = Field(default="fhlb-lakebase")
     lakebase_database: str = Field(default="fhlb_app")
+    lakebase_endpoint: str = Field(default="")
 
     def genie_space(self, persona: str) -> str:
         return {

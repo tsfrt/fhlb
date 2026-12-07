@@ -2,8 +2,8 @@ resources:
   pipelines:
     fhlb_data_pipeline:
       name: fhlb-data-pipeline
-      catalog: fhlb
-      schema: des_moines
+      catalog: ${var.catalog}
+      schema: ${var.schema}
       serverless: true
       channel: CURRENT
       continuous: false

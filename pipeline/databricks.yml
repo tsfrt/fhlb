@@ -4,7 +4,23 @@ bundle:
 include:
   - resources/*.yml
 
+variables:
+  catalog:
+    description: Unity Catalog catalog for the lakehouse model
+    default: fhlb
+  schema:
+    description: Schema within the catalog
+    default: des_moines
+
 targets:
   dev:
     mode: development
     default: true
+
+  s6slm9:
+    mode: development
+    workspace:
+      host: https://fevm-serverless-stable-s6slm9.cloud.databricks.com
+    variables:
+      catalog: labstat
+      schema: des_moines

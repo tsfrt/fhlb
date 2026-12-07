@@ -7,6 +7,7 @@ Points ``fhlb-member-credit-risk`` at the latest Unity Catalog version of
 """
 from __future__ import annotations
 
+import os
 import time
 
 import mlflow
@@ -19,8 +20,10 @@ from databricks.sdk.service.serving import (
 )
 from mlflow.tracking import MlflowClient
 
-MODEL_NAME = "fhlb.des_moines.member_early_warning"
-ENDPOINT_NAME = "fhlb-member-credit-risk"
+CATALOG = os.environ.get("FHLB_CATALOG", "fhlb")
+SCHEMA = os.environ.get("FHLB_SCHEMA", "des_moines")
+MODEL_NAME = f"{CATALOG}.{SCHEMA}.member_early_warning"
+ENDPOINT_NAME = os.environ.get("FHLB_EARLY_WARNING_ENDPOINT", "fhlb-member-credit-risk")
 
 
 def latest_version() -> str:

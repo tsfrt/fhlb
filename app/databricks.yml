@@ -10,6 +10,12 @@ artifacts:
     build: apx build
 
 variables:
+  app_name:
+    description: Databricks App name (overridden per-PR for preview deployments)
+    default: "fhlb-command-center"
+  pr:
+    description: Pull-request number for preview isolation (set by CI)
+    default: "0"
   warehouse_id:
     description: SQL warehouse backing Lakehouse KPI queries
     default: "688f49c732cf9083"
@@ -29,7 +35,7 @@ variables:
 resources:
   apps:
     fhlb-command-center-app:
-      name: "fhlb-command-center"
+      name: ${var.app_name}
       description: "FHLB Des Moines Executive Command Center"
       source_code_path: ./.build
       resources:
@@ -48,12 +54,9 @@ resources:
           serving_endpoint:
             name: ${var.early_warning_endpoint}
             permission: CAN_QUERY
-        - name: database
-          description: App OLTP state (annotations, watchlist, exam packs, audit)
-          database:
-            instance_name: ${var.lakebase_instance}
-            database_name: ${var.lakebase_database}
-            permission: CAN_CONNECT_AND_CREATE
+        # App OLTP state lives in Lakebase Autoscaling (project fhlb). The app
+        # connects via the endpoint path in app.yml using the SP's Postgres role;
+        # no provisioned `database` resource binding is required.
 
 targets:
   dev:
@@ -65,3 +68,20 @@ targets:
       host: https://fevm-labstat.cloud.databricks.com
     variables:
       warehouse_id: "ec146ab4111419c9"
+
+  # Production target (tag releases deploy here).
+  s6slm9:
+    workspace:
+      host: https://fevm-serverless-stable-s6slm9.cloud.databricks.com
+    variables:
+      warehouse_id: "67dcea64290ee158"
+
+  # Per-PR preview target. CI sets --var pr=<N>; state + app name are isolated so
+  # concurrent previews never collide with each other or with production.
+  preview:
+    workspace:
+      host: https://fevm-serverless-stable-s6slm9.cloud.databricks.com
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/fhlb-cc-preview/pr-${var.pr}
+    variables:
+      warehouse_id: "67dcea64290ee158"
+      app_name: "fhlb-cc-pr-${var.pr}"

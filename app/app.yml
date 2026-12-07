@@ -6,3 +6,19 @@ env:
     valueFrom: serving-endpoint
   - name: FHLB_COMMAND_CENTER_EARLY_WARNING_ENDPOINT
     valueFrom: early-warning-endpoint
+  # --- s6slm9 workspace: data lives in labstat.des_moines; Genie spaces recreated here ---
+  - name: FHLB_COMMAND_CENTER_CATALOG
+    value: "labstat"
+  # Lakebase Autoscaling: app OLTP state lives on the production branch.
+  - name: FHLB_COMMAND_CENTER_LAKEBASE_ENDPOINT
+    value: "projects/fhlb/branches/production/endpoints/primary"
+  - name: FHLB_COMMAND_CENTER_GENIE_CRO
+    value: "01f1f189673d1ae8814a12271f70ec5b"
+  - name: FHLB_COMMAND_CENTER_GENIE_CFO
+    value: "01f1f189678614beaf9ae2790ea210da"
+  - name: FHLB_COMMAND_CENTER_GENIE_CBO
+    value: "01f1f18967dc13859cff3f369a3683f2"
+  - name: FHLB_COMMAND_CENTER_GENIE_MISSION
+    value: "01f1f18968321cc99bfd12824d238ee0"
+  - name: FHLB_COMMAND_CENTER_GENIE_CIO
+    value: "01f1f189687b1792b63e92e0e2be54c5"

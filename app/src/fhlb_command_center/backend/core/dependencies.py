@@ -20,7 +20,10 @@ def _get_lakebase(request: Request) -> "LakebasePool":
 
         cfg = app.state.config
         pool = LakebasePool(
-            app.state.workspace_client, cfg.lakebase_instance, cfg.lakebase_database
+            app.state.workspace_client,
+            cfg.lakebase_instance,
+            cfg.lakebase_database,
+            endpoint=cfg.lakebase_endpoint,
         )
         app.state.lakebase_pool = pool
     return pool

@@ -30,8 +30,8 @@ from sklearn.model_selection import train_test_split
 import early_warning_model as ewm
 from early_warning_model import FEATURES, MEMBER_TYPE_CODES, EarlyWarningModel
 
-CATALOG = "fhlb"
-SCHEMA = "des_moines"
+CATALOG = os.environ.get("FHLB_CATALOG", "fhlb")
+SCHEMA = os.environ.get("FHLB_SCHEMA", "des_moines")
 WAREHOUSE_ID = os.environ.get("FHLB_WAREHOUSE_ID", "688f49c732cf9083")
 MODEL_NAME = f"{CATALOG}.{SCHEMA}.member_early_warning"
 

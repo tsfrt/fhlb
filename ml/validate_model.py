@@ -54,7 +54,7 @@ from sklearn.model_selection import train_test_split
 import train  # noqa: E402  (local module)
 from early_warning_model import FEATURES  # noqa: E402
 
-MODEL_NAME = "fhlb.des_moines.member_early_warning"
+MODEL_NAME = train.MODEL_NAME
 ENDPOINT_NAME = os.environ.get("FHLB_EARLY_WARNING_ENDPOINT", "fhlb-member-credit-risk")
 
 # Features the serving signature expects (member_type string + numeric; the pyfunc

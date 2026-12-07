@@ -15,7 +15,8 @@ ENV = {**os.environ, "PATH": "/opt/homebrew/bin:/usr/bin:/bin",
        "DATABRICKS_CLI_DO_NOT_EXECUTE_NEWER_VERSION": "1"}
 
 ENDPOINT = "fhlb-governed-llm"
-BASE_MODEL = "databricks-claude-sonnet-4-6"
+BASE_MODEL = os.environ.get("FHLB_GATEWAY_BASE_MODEL", "databricks-claude-sonnet-4-6")
+CATALOG = os.environ.get("FHLB_CATALOG", "fhlb")
 
 
 def api(method, path, body=None):
@@ -59,7 +60,7 @@ config = {
         "usage_tracking_config": {"enabled": True},
         "inference_table_config": {
             "enabled": True,
-            "catalog_name": "fhlb",
+            "catalog_name": CATALOG,
             "schema_name": "governance",
             "table_name_prefix": "fhlb_llm",
         },

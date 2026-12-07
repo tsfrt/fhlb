@@ -17,7 +17,7 @@ PROFILE = os.environ.get("FHLB_PROFILE", "fevm-serverless-stable-blj52t")
 WAREHOUSE_ID = os.environ.get("FHLB_WAREHOUSE_ID", "688f49c732cf9083")
 DBX = "/opt/homebrew/bin/databricks"
 HOST = os.environ.get("FHLB_HOST", "https://fevm-serverless-stable-blj52t.cloud.databricks.com")
-CAT = "fhlb.des_moines"
+CAT = f'{os.environ.get("FHLB_CATALOG", "fhlb")}.{os.environ.get("FHLB_SCHEMA", "des_moines")}'
 
 
 def hid() -> str:
