@@ -20,6 +20,7 @@ import {
   FileCode2,
   AppWindow,
   CheckCircle2,
+  Blocks,
 } from "lucide-react";
 
 export const Route = createFileRoute("/cicd")({ component: CicdView });
@@ -108,6 +109,69 @@ const WORKFLOWS: WorkflowTrack[] = [
       { label: "Publish GitHub Release", detail: "gh release create with generated notes" },
     ],
     outcome: "Versioned production deploy",
+  },
+];
+
+type BundleComponent = {
+  id: string;
+  name: string;
+  path: string;
+  role: string;
+  accent: string;
+  icon: ReactNode;
+  points: string[];
+  chips: string[];
+  footer: string;
+};
+
+const BUNDLE_COMPONENTS: BundleComponent[] = [
+  {
+    id: "app-bundle",
+    name: "App Bundle",
+    path: "app/databricks.yml",
+    role: "Databricks App",
+    accent: BLUE,
+    icon: <AppWindow className="size-5" />,
+    points: [
+      "Builds React SPA + FastAPI wheel via apx build and syncs .build/",
+      "Declares fhlb-command-center-app with least-privilege SP bindings",
+      "Injects Warehouse, AI Gateway, and Model Serving via valueFrom",
+      "Targets dev, labstat, s6slm9 (prod), and preview (--var pr=<N>)",
+    ],
+    chips: ["sql-warehouse · CAN_USE", "fhlb-governed-llm · CAN_QUERY", "fhlb-member-credit-risk · CAN_QUERY"],
+    footer: "Fast app deploys on every PR & tag",
+  },
+  {
+    id: "pipeline-bundle",
+    name: "Pipeline Bundle",
+    path: "pipeline/databricks.yml",
+    role: "Lakeflow SDP",
+    accent: PURPLE,
+    icon: <Workflow className="size-5" />,
+    points: [
+      "Manages fhlb_data_pipeline as a serverless Lakeflow declarative pipeline",
+      "Globs 11 Python modules in src/transformations/** → 38 materialized views",
+      "Parameterizes Unity Catalog target: fhlb.des_moines vs. labstat.des_moines",
+      "Validated on every PR (bundle validate) without triggering full rebuilds",
+    ],
+    chips: ["serverless: true", "channel: CURRENT", "38 materialized views"],
+    footer: "Decoupled lakehouse builds",
+  },
+  {
+    id: "companion-stack",
+    name: "Companion Resources",
+    path: "ci/ · db/ · ml/",
+    role: "Wired by CI",
+    accent: AMBER,
+    icon: <Blocks className="size-5" />,
+    points: [
+      "Lakebase Autoscaling branched via CLI + migrated by db/migrate.py",
+      "ci/grant_app_access.py grants preview SP Unity Catalog + 5 Genie spaces",
+      "db/grant_app_role.py provisions the preview SP Postgres role on pr-<N>",
+      "ML endpoint, AI Gateway, Genie spaces, and cost dashboard provisioned per workspace",
+    ],
+    chips: ["Lakebase pr-<N>", "UC + Genie grants", "Prisma SQL migrations"],
+    footer: "Automated end-to-end wiring",
   },
 ];
 
@@ -560,13 +624,65 @@ function CicdView() {
         </div>
       </div>
 
-      {/* Section C — DABs Target Isolation */}
+      {/* Section C — DABs Component Breakdown & Target Isolation */}
       <SectionHeading
         kicker="Declarative infrastructure"
-        title="Databricks Asset Bundles: one definition, isolated targets"
+        title="Databricks Asset Bundles: decoupled app & pipeline delivery"
         icon={<Layers className="size-4" />}
         accent={BLUE}
       />
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {BUNDLE_COMPONENTS.map((c, i) => (
+          <div
+            key={c.id}
+            className="animate-fade-up glass-persona flex flex-col gap-3 rounded-2xl p-4"
+            style={{
+              ["--persona" as string]: `oklch(${c.accent})`,
+              animationDelay: `${100 + i * 80}ms`,
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="persona-bg-soft persona-text grid size-10 shrink-0 place-items-center rounded-xl">
+                  {c.icon}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold">{c.name}</div>
+                  <code className="block truncate font-mono text-[10.5px] text-muted-foreground">
+                    {c.path}
+                  </code>
+                </div>
+              </div>
+              <span className="persona-bg-soft persona-text shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold">
+                {c.role}
+              </span>
+            </div>
+
+            <ul className="space-y-1.5 text-xs text-foreground/85">
+              {c.points.map((pt) => (
+                <li key={pt} className="flex items-start gap-2">
+                  <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[var(--persona)]" />
+                  <span>{pt}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              {c.chips.map((chip) => (
+                <span
+                  key={chip}
+                  className="rounded-md border border-border/60 bg-background/50 px-2 py-0.5 font-mono text-[10px] text-muted-foreground"
+                >
+                  {chip}
+                </span>
+              ))}
+            </div>
+
+            <div className="persona-text mt-auto pt-1 text-xs font-semibold">{c.footer}</div>
+          </div>
+        ))}
+      </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {BUNDLE_TARGETS.map((t, i) => (
