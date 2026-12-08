@@ -15,6 +15,7 @@ import { Route as CboRouteImport } from './../routes/cbo'
 import { Route as CfoRouteImport } from './../routes/cfo'
 import { Route as CicdRouteImport } from './../routes/cicd'
 import { Route as CioRouteImport } from './../routes/cio'
+import { Route as CostControlsRouteImport } from './../routes/cost-controls'
 import { Route as CroRouteImport } from './../routes/cro'
 import { Route as DataEngineeringRouteImport } from './../routes/data-engineering'
 import { Route as DataModelRouteImport } from './../routes/data-model'
@@ -50,6 +51,11 @@ const CioRoute = CioRouteImport.update({
   path: '/cio',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CostControlsRoute = CostControlsRouteImport.update({
+  id: '/cost-controls',
+  path: '/cost-controls',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CroRoute = CroRouteImport.update({
   id: '/cro',
   path: '/cro',
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/cfo': typeof CfoRoute
   '/cicd': typeof CicdRoute
   '/cio': typeof CioRoute
+  '/cost-controls': typeof CostControlsRoute
   '/cro': typeof CroRoute
   '/data-engineering': typeof DataEngineeringRoute
   '/data-model': typeof DataModelRoute
@@ -90,6 +97,7 @@ export interface FileRoutesByTo {
   '/cfo': typeof CfoRoute
   '/cicd': typeof CicdRoute
   '/cio': typeof CioRoute
+  '/cost-controls': typeof CostControlsRoute
   '/cro': typeof CroRoute
   '/data-engineering': typeof DataEngineeringRoute
   '/data-model': typeof DataModelRoute
@@ -103,6 +111,7 @@ export interface FileRoutesById {
   '/cfo': typeof CfoRoute
   '/cicd': typeof CicdRoute
   '/cio': typeof CioRoute
+  '/cost-controls': typeof CostControlsRoute
   '/cro': typeof CroRoute
   '/data-engineering': typeof DataEngineeringRoute
   '/data-model': typeof DataModelRoute
@@ -117,6 +126,7 @@ export interface FileRouteTypes {
     | '/cfo'
     | '/cicd'
     | '/cio'
+    | '/cost-controls'
     | '/cro'
     | '/data-engineering'
     | '/data-model'
@@ -129,6 +139,7 @@ export interface FileRouteTypes {
     | '/cfo'
     | '/cicd'
     | '/cio'
+    | '/cost-controls'
     | '/cro'
     | '/data-engineering'
     | '/data-model'
@@ -141,6 +152,7 @@ export interface FileRouteTypes {
     | '/cfo'
     | '/cicd'
     | '/cio'
+    | '/cost-controls'
     | '/cro'
     | '/data-engineering'
     | '/data-model'
@@ -154,6 +166,7 @@ export interface RootRouteChildren {
   CfoRoute: typeof CfoRoute
   CicdRoute: typeof CicdRoute
   CioRoute: typeof CioRoute
+  CostControlsRoute: typeof CostControlsRoute
   CroRoute: typeof CroRoute
   DataEngineeringRoute: typeof DataEngineeringRoute
   DataModelRoute: typeof DataModelRoute
@@ -204,6 +217,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CioRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cost-controls': {
+      id: '/cost-controls'
+      path: '/cost-controls'
+      fullPath: '/cost-controls'
+      preLoaderRoute: typeof CostControlsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cro': {
       id: '/cro'
       path: '/cro'
@@ -242,6 +262,7 @@ const rootRouteChildren: RootRouteChildren = {
   CfoRoute: CfoRoute,
   CicdRoute: CicdRoute,
   CioRoute: CioRoute,
+  CostControlsRoute: CostControlsRoute,
   CroRoute: CroRoute,
   DataEngineeringRoute: DataEngineeringRoute,
   DataModelRoute: DataModelRoute,

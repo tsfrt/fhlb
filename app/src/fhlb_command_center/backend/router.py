@@ -350,6 +350,46 @@ def mission_units(ws: Dependencies.Client, cfg: Dependencies.Config):
 
 
 # --------------------------------------------------------------------------- #
+# Cost Controls & FinOps (system.billing)                                       #
+# --------------------------------------------------------------------------- #
+
+def _workspace_id(ws, cfg) -> str:
+    if cfg.workspace_id:
+        return cfg.workspace_id
+    try:
+        wid = ws.get_workspace_id()
+        if wid:
+            return str(wid)
+    except Exception:  # noqa: BLE001
+        logger.warning("Could not resolve workspace_id from WorkspaceClient")
+    return ""
+
+
+@router.get("/cost/by-compute", response_model=Rows, operation_id="costByCompute")
+def cost_by_compute(
+    ws: Dependencies.Client,
+    cfg: Dependencies.Config,
+    days: int = 30,
+    scope: str = "fhlb",
+):
+    """Estimated list-price cost and DBU usage broken down by compute type and SKU."""
+    wid = _workspace_id(ws, cfg)
+    return _rows(ws, cfg, queries.cost_by_compute(cfg, wid, days=days, scope=scope))
+
+
+@router.get("/cost/daily-trend", response_model=Rows, operation_id="costDailyTrend")
+def cost_daily_trend(
+    ws: Dependencies.Client,
+    cfg: Dependencies.Config,
+    days: int = 30,
+    scope: str = "fhlb",
+):
+    """Daily estimated list-price cost and DBU usage by compute type."""
+    wid = _workspace_id(ws, cfg)
+    return _rows(ws, cfg, queries.cost_daily_trend(cfg, wid, days=days, scope=scope))
+
+
+# --------------------------------------------------------------------------- #
 # Genie                                                                         #
 # --------------------------------------------------------------------------- #
 

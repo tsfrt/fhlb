@@ -59,6 +59,11 @@ class AppConfig(BaseSettings):
     lakebase_database: str = Field(default="fhlb_app")
     lakebase_endpoint: str = Field(default="")
 
+    # --- Cost telemetry (system.billing) ---
+    workspace_id: str = Field(default="")
+    lakebase_project_id: str = Field(default="5ca5428a-d177-4c98-9a37-b826c9f2996e")
+    pipeline_id: str = Field(default="9b0df51b-cad4-4ef7-96ac-ca3a8197abd0")
+
     def genie_space(self, persona: str) -> str:
         return {
             "cro": self.genie_cro,
