@@ -80,7 +80,7 @@
 ---
 
 ## 4. CBO — Member & Products: "Grow the wallet with every member" (2.5 min)
-*Audience: Wil Osborn, CBO*
+*Audience: Brett Manning, CBO*
 
 **Screen:** Advance utilization by product, unused borrowing capacity (whitespace), MPF leakage, eAdvantage lurkers, prospect lookalikes.
 
@@ -97,7 +97,7 @@
 ---
 
 ## 5. CIO — Data Governance & Operations: "Governed data, ready for the examiner" (3 min)
-*Audience: Kevin Larkin, CIO*
+*Audience: Office of the CIO*
 
 **Screen:** Open FHFA DQ exceptions, dual-run platform cost, BI refresh SLA, model validation backlog, out-of-policy access, lineage viewer, examiner evidence pack.
 
@@ -153,6 +153,39 @@
 - **System of engagement** — watchlists, acknowledgements, and exam packs persist in Lakebase.
 - **Exam-ready** — lineage and evidence packs collapse audit prep.
 - **Growth + mission + risk** — one platform serves all three mandates.
+
+---
+
+## Appendix — Credit-first 8-minute track (Office of the CIO + CRO)
+
+*Use this when the room is the Office of the CIO and Enterprise Risk and the goal
+is the Credit & Collateral Early-Warning prototype. It is a tight 8 minutes that
+maps directly to the deck.*
+
+1. **Frame (0:30).** "Two things technology now owns on the Bank's scorecard: the
+   AI-initiatives line, and the data-quality conditions on deferred incentive pay.
+   Credit and collateral is where they meet — so that's where we'll prove it."
+2. **CRO → Member Early-Warning (ML) (2:30).** Expand the panel. "Every member
+   scored daily for 12-month deterioration — XGBoost, registered in **Unity
+   Catalog**, served on **Model Serving**. The book is ranked by risk *before* the
+   rating moves." Point at a **RATING GAP** row: still rated Strong/Satisfactory,
+   already in the High band. Expand it → **top drivers** from SHAP. One click adds
+   it to the watchlist. Hit **Rescore** to show it is a live endpoint.
+3. **Judgment calls (1:30).** "Three choices a model-risk examiner will ask about:
+   the label is a *proxy* (no historical advance losses exist), the risk bands are
+   the top 10% / next 25% of scores so alert volume matches review capacity, and a
+   High score on a Strong-rated member triggers an accelerated review — exactly the
+   'timely reassessment' AB 2024-03 asks for."
+4. **Genie Investigate (1:30).** From a concentration finding, click **Investigate**
+   → the Genie agent digs in with cited SQL. "Plain-English question, governed
+   answer, the SQL shown. The human still makes the call."
+5. **CIO → Lineage + Evidence Pack (1:30).** Open the lineage viewer on a
+   credit-rating field → the FHFA submission. Assemble an **Examiner Evidence Pack**
+   and persist it to Lakebase. "This is the data-quality and exam-readiness half of
+   the deferred-pay conditions, made operational."
+6. **Close (0:30).** "One governed app: the AI initiative in production *and* the
+   exam-readiness controls, on one copy of the data. Next: 90 days on your real
+   credit book."
 
 ---
 

@@ -260,6 +260,36 @@
   animation: arch-packet 2.4s linear infinite;
 }
 
+.arch-line-h {
+  position: relative;
+  height: 2px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in oklch, var(--persona) 45%, transparent) 18%,
+    color-mix(in oklch, var(--persona) 45%, transparent) 82%,
+    transparent
+  );
+}
+
+@keyframes arch-packet-h {
+  0% { left: -8px; opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+.arch-packet-h {
+  position: absolute;
+  top: 50%;
+  height: 8px;
+  width: 8px;
+  margin-top: -4px;
+  border-radius: 9999px;
+  background: var(--persona);
+  box-shadow: 0 0 10px 2px color-mix(in oklch, var(--persona) 70%, transparent);
+  animation: arch-packet-h 2.4s linear infinite;
+}
+
 @keyframes arch-float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
@@ -279,5 +309,5 @@
 .arch-glow { animation: arch-glow 3.6s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .arch-packet, .arch-float, .arch-glow, .animate-fade-up, .live-dot { animation: none; }
+  .arch-packet, .arch-packet-h, .arch-float, .arch-glow, .animate-fade-up, .live-dot { animation: none; }
 }

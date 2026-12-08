@@ -502,3 +502,113 @@ def mission_ai_sources(cfg: AppConfig) -> str:
 SELECT assistant_name, content_source, source_type, approver, governed_flag
 FROM {s}.ops_ai_content_sources ORDER BY governed_flag DESC, assistant_name
 """
+
+
+# --------------------------------------------------------------------------- #
+# Cost Controls & FinOps (system.billing)                                      #
+# --------------------------------------------------------------------------- #
+
+def _safe_id(val: str) -> str:
+    return "".join(ch for ch in val if ch.isalnum() or ch in "-_")
+
+
+def _cost_scoped_cte(cfg: AppConfig, workspace_id: str, days: int, scope: str) -> str:
+    days_clamped = days if days in (7, 30, 90) else 30
+    ws_id = _safe_id(workspace_id)
+    wh_id = _safe_id(cfg.warehouse_id)
+    lb_id = _safe_id(cfg.lakebase_project_id)
+    pl_id = _safe_id(cfg.pipeline_id)
+    gw_ep = _safe_id(cfg.gateway_endpoint)
+    ew_ep = _safe_id(cfg.early_warning_endpoint)
+
+    ws_filter = (
+        f"u.workspace_id = '{ws_id}'"
+        if ws_id
+        else (
+            "u.workspace_id IN ("
+            "SELECT DISTINCT workspace_id FROM system.billing.usage "
+            f"WHERE usage_date >= date_sub(current_date(), 30) "
+            f"AND usage_metadata.warehouse_id = '{wh_id}')"
+        )
+    )
+
+    if scope == "workspace":
+        compute_case = """
+    CASE u.billing_origin_product
+      WHEN 'SQL' THEN 'SQL Warehouse'
+      WHEN 'APPS' THEN 'Databricks Apps'
+      WHEN 'LAKEBASE' THEN 'Lakebase (Postgres)'
+      WHEN 'MODEL_SERVING' THEN 'Model Serving'
+      WHEN 'AI_GATEWAY' THEN 'AI Gateway'
+      WHEN 'GENIE' THEN 'Genie'
+      WHEN 'DLT' THEN 'Lakeflow Pipelines'
+      WHEN 'JOBS' THEN 'Workflows / Jobs'
+      WHEN 'INTERACTIVE' THEN 'All-Purpose Compute'
+      WHEN 'ALL_PURPOSE' THEN 'All-Purpose Compute'
+      WHEN 'NETWORKING' THEN 'Networking'
+      WHEN 'PREDICTIVE_OPTIMIZATION' THEN 'Predictive Optimization'
+      WHEN 'DEFAULT_STORAGE' THEN 'Storage'
+      ELSE INITCAP(REPLACE(u.billing_origin_product, '_', ' '))
+    END"""
+    else:
+        compute_case = f"""
+    CASE
+      WHEN u.usage_metadata.app_name = 'fhlb-command-center' THEN 'Databricks App (Prod)'
+      WHEN u.usage_metadata.app_name LIKE 'fhlb-cc-pr-%' THEN 'Databricks App (PR Previews)'
+      WHEN u.usage_metadata.warehouse_id = '{wh_id}' THEN 'SQL Warehouse'
+      WHEN u.usage_metadata.project_id = '{lb_id}' THEN 'Lakebase (Postgres)'
+      WHEN u.usage_metadata.dlt_pipeline_id = '{pl_id}' THEN 'Lakeflow Pipeline'
+      WHEN u.usage_metadata.endpoint_name = '{ew_ep}' THEN 'Model Serving (ML)'
+      WHEN u.usage_metadata.endpoint_name = '{gw_ep}' OR u.billing_origin_product = 'AI_GATEWAY' THEN 'AI Gateway (LLM)'
+      WHEN u.billing_origin_product = 'GENIE' THEN 'Genie'
+    END"""
+
+    return f"""
+WITH scoped AS (
+  SELECT
+    u.usage_date,
+    {compute_case} AS compute_type,
+    u.billing_origin_product AS product,
+    u.sku_name,
+    u.usage_quantity AS dbus,
+    COALESCE(u.usage_quantity * CAST(lp.pricing.default AS DOUBLE), 0.0) AS cost_usd
+  FROM system.billing.usage u
+  LEFT JOIN system.billing.list_prices lp
+    ON u.sku_name = lp.sku_name
+   AND u.usage_start_time >= lp.price_start_time
+   AND (lp.price_end_time IS NULL OR u.usage_start_time < lp.price_end_time)
+  WHERE {ws_filter}
+    AND u.usage_date >= date_sub(current_date(), {days_clamped})
+)"""
+
+
+def cost_by_compute(cfg: AppConfig, workspace_id: str, days: int = 30, scope: str = "fhlb") -> str:
+    cte = _cost_scoped_cte(cfg, workspace_id, days, scope)
+    return f"""{cte}
+SELECT
+  compute_type,
+  product,
+  sku_name,
+  ROUND(SUM(dbus), 3) AS dbus,
+  ROUND(SUM(cost_usd), 2) AS cost_usd,
+  COUNT(DISTINCT usage_date) AS active_days
+FROM scoped
+WHERE compute_type IS NOT NULL
+GROUP BY compute_type, product, sku_name
+ORDER BY cost_usd DESC, dbus DESC
+"""
+
+
+def cost_daily_trend(cfg: AppConfig, workspace_id: str, days: int = 30, scope: str = "fhlb") -> str:
+    cte = _cost_scoped_cte(cfg, workspace_id, days, scope)
+    return f"""{cte}
+SELECT
+  DATE_FORMAT(usage_date, 'yyyy-MM-dd') AS usage_date,
+  compute_type,
+  ROUND(SUM(dbus), 3) AS dbus,
+  ROUND(SUM(cost_usd), 2) AS cost_usd
+FROM scoped
+WHERE compute_type IS NOT NULL
+GROUP BY usage_date, compute_type
+ORDER BY usage_date ASC, cost_usd DESC
+"""

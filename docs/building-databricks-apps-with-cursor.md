@@ -167,6 +167,101 @@ discrete, verifiable unit of work — ideal for a single Cursor todo.
   score through the *deployed* endpoint, and compute ROC-AUC/PR-AUC/KS/Brier +
   train–serve parity. This catches drift between training and serving.
 
+### Step 3.5 — Design judgment calls (write them down)
+
+The model is a handful of small, defensible decisions. Each one is a place a
+credit officer or a model-risk reviewer will push back, so make the choice
+explicit in code and in the model card rather than burying it.
+
+- **The label is a proxy, and we say so.** FHLB Des Moines has never had an
+  advance credit loss, so there is no "default" column to train on. Instead we
+  construct a 12-month *deterioration* label from observable trajectory — a
+  member is positive if it was downgraded, drew on a Fed facility, or saw
+  uninsured deposits rise by ≥ 8 points over the observed window:
+
+  ```121:133:ml/train.py
+  def make_label(df: pd.DataFrame) -> pd.Series:
+      """12-month deterioration proxy from observable trajectory.
+
+      Positive if the member was downgraded, showed Fed-facility usage, or had a
+      material rise in uninsured deposits over the observed window.
+      """
+      downgraded = df["rating_num"] > df["prior_num"]
+      fed = df["fed_recent"].fillna(0) >= 1
+      uninsured_rise = (
+          df["uninsured_deposit_ratio_pct"] - df["uninsured_first"]
+      ).fillna(0) >= 8
+      return (downgraded | fed | uninsured_rise).astype(int)
+  ```
+
+  The ≥ 8-point cutoff is a judgment call. State it, and let model risk tune it —
+  don't hide it inside feature engineering.
+
+- **Risk bands are quantiles, not absolute probabilities.** A raw PD of 0.2 means
+  nothing to an executive. We cut the score distribution so the bands are always
+  populated and interpretable — top 10% is *High*, the next quartile is
+  *Elevated* — and persist the thresholds in the model's metadata so training and
+  serving use identical cutoffs:
+
+  ```182:185:ml/train.py
+  # Band thresholds from the score distribution so bands are populated for the demo.
+  all_scores = booster.predict(xgb.DMatrix(X.values, feature_names=FEATURES))
+  band_high = float(np.quantile(all_scores, 0.90))
+  band_elevated = float(np.quantile(all_scores, 0.65))
+  ```
+
+  ```90:95:ml/early_warning_model.py
+  def _band(prob: float, high: float, elevated: float) -> str:
+      if prob >= high:
+          return "High"
+      if prob >= elevated:
+          return "Elevated"
+      return "Low"
+  ```
+
+  The trade-off: quantile bands guarantee a workable daily queue, but they are
+  *relative* — they rank the book, they don't assert an absolute loss rate. That
+  is the right tool for an early-warning queue and the wrong tool for capital, so
+  the card says which is which.
+
+- **The rating gap is the headline signal.** The most actionable output isn't the
+  score — it's a member the model flags *High* while the internal rating still
+  says Strong or Satisfactory. That disagreement is encoded explicitly and drives
+  a deterministic action, so the recommendation is auditable rather than another
+  model output to trust on faith:
+
+  ```98:105:ml/early_warning_model.py
+  def _action(band: str, rating_gap: bool) -> str:
+      if band == "High" and rating_gap:
+          return "Accelerate credit review; add to watchlist"
+      if band == "High":
+          return "Add to watchlist; verify collateral coverage"
+      if band == "Elevated":
+          return "Monitor; schedule interim review"
+      return "No action"
+  ```
+
+  ```145:147:ml/early_warning_model.py
+  rating_num = float(row.get("rating_num", 3) or 3)
+  band = _band(prob, self._high, self._elevated)
+  rating_gap = bool(band == "High" and rating_num <= 2)
+  ```
+
+- **Explain every score; decide with rules.** The pyfunc never returns a bare
+  0/1. It returns the probability, the band, the rating-gap flag, the top-three
+  native-SHAP drivers, and a recommended action — so a human can see *why* and
+  retains the decision. Keep the model to ranking and explanation; keep the
+  action in deterministic code that model risk can read.
+
+- **Validate through the deployed endpoint, not the notebook.** The only number
+  that matters is the one the live endpoint produces. `validate_model.py` scores a
+  stratified holdout *through serving* and checks train–serve parity, so a quiet
+  packaging or dependency drift fails the gate instead of shipping.
+
+Mirror these same points in the Unity Catalog model card. When the ask is a
+90-day prototype on a regulated credit book, the thing that earns trust is a
+short, honest list of the calls you made — not a higher AUC.
+
 ### Step 4 — Governed LLM + Genie
 - Create an **AI Gateway** serving endpoint (`fhlb-governed-llm`) with
   guardrails/rate limits so all narrative generation is governed and auditable

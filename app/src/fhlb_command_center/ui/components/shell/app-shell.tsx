@@ -8,6 +8,8 @@ import {
   Users,
   HeartHandshake,
   Network,
+  GitBranch,
+  CircleDollarSign,
   Table2,
   Workflow,
   ChevronRight,
@@ -36,12 +38,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const active = personaFromPath(pathname);
   const cleanPath = pathname.replace(/\/$/, "");
   const isArch = cleanPath === "/architecture";
+  const isCicd = cleanPath === "/cicd";
+  const isCost = cleanPath === "/cost-controls";
   const isData = cleanPath === "/data-model";
   const isEng = cleanPath === "/data-engineering";
-  const isSpecial = isArch || isData || isEng;
+  const isSpecial = isArch || isCicd || isCost || isData || isEng;
   const ActiveIcon = ICONS[active.id];
   const headerIcon = isArch ? (
     <Network className="size-5" />
+  ) : isCicd ? (
+    <GitBranch className="size-5" />
+  ) : isCost ? (
+    <CircleDollarSign className="size-5" />
   ) : isData ? (
     <Table2 className="size-5" />
   ) : isEng ? (
@@ -49,21 +57,39 @@ export function AppShell({ children }: { children: ReactNode }) {
   ) : (
     <ActiveIcon className="size-5" />
   );
-  const headerKicker = isArch ? "Platform" : isData ? "Data" : isEng ? "Pipeline" : active.short;
+  const headerKicker = isArch
+    ? "Platform"
+    : isCicd
+      ? "Delivery"
+      : isCost
+        ? "FinOps"
+        : isData
+          ? "Data"
+          : isEng
+            ? "Pipeline"
+            : active.short;
   const headerTitle = isArch
     ? "Platform Architecture"
-    : isData
-      ? "Data Model"
-      : isEng
-        ? "Data Engineering"
-        : active.label;
+    : isCicd
+      ? "CI/CD & Branching"
+      : isCost
+        ? "Cost Controls"
+        : isData
+          ? "Data Model"
+          : isEng
+            ? "Data Engineering"
+            : active.label;
   const headerSubtitle = isArch
     ? "How the app uses the Databricks platform"
-    : isData
-      ? "Governed tables by business domain"
-      : isEng
-        ? "Medallion flow & Lakeflow declarative pipeline"
-        : active.title;
+    : isCicd
+      ? "GitHub Actions · Databricks Asset Bundles · Lakebase branching"
+      : isCost
+        ? "Live compute cost telemetry & architectural cost levers"
+        : isData
+          ? "Governed tables by business domain"
+          : isEng
+            ? "Medallion flow & Lakeflow declarative pipeline"
+            : active.title;
   const [genieOpen, setGenieOpen] = useState(false);
   const [pendingAsk, setPendingAsk] = useState<{
     question: string;
@@ -153,6 +179,36 @@ export function AppShell({ children }: { children: ReactNode }) {
               {isArch && <span className="size-1.5 rounded-full bg-[var(--persona)]" />}
             </Link>
             <Link
+              to="/cicd"
+              className={cn(
+                "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition",
+                isCicd
+                  ? "persona-bg-soft font-medium text-foreground persona-ring"
+                  : "text-muted-foreground hover:bg-accent/40 hover:text-foreground",
+              )}
+            >
+              <span className={isCicd ? "persona-text" : ""}>
+                <GitBranch className="size-4" />
+              </span>
+              <span className="flex-1">CI/CD</span>
+              {isCicd && <span className="size-1.5 rounded-full bg-[var(--persona)]" />}
+            </Link>
+            <Link
+              to="/cost-controls"
+              className={cn(
+                "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition",
+                isCost
+                  ? "persona-bg-soft font-medium text-foreground persona-ring"
+                  : "text-muted-foreground hover:bg-accent/40 hover:text-foreground",
+              )}
+            >
+              <span className={isCost ? "persona-text" : ""}>
+                <CircleDollarSign className="size-4" />
+              </span>
+              <span className="flex-1">Cost Controls</span>
+              {isCost && <span className="size-1.5 rounded-full bg-[var(--persona)]" />}
+            </Link>
+            <Link
               to="/data-model"
               className={cn(
                 "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition",
@@ -196,7 +252,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex min-h-screen flex-1 flex-col">
           <header className="exec-header sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-border/40 px-5 py-3.5 backdrop-blur-xl">
             <div
-              key={isArch ? "arch" : isData ? "data" : isEng ? "eng" : active.id}
+              key={isArch ? "arch" : isCicd ? "cicd" : isCost ? "cost" : isData ? "data" : isEng ? "eng" : active.id}
               className="animate-fade-up flex min-w-0 items-center gap-3"
             >
               <div className="persona-bg-soft persona-text persona-ring grid size-10 shrink-0 place-items-center rounded-xl">
@@ -253,6 +309,24 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             >
               <Network className="size-3" /> Architecture
+            </Link>
+            <Link
+              to="/cicd"
+              className={cn(
+                "flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-xs",
+                isCicd ? "persona-bg-soft persona-text font-medium" : "text-muted-foreground",
+              )}
+            >
+              <GitBranch className="size-3" /> CI/CD
+            </Link>
+            <Link
+              to="/cost-controls"
+              className={cn(
+                "flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-xs",
+                isCost ? "persona-bg-soft persona-text font-medium" : "text-muted-foreground",
+              )}
+            >
+              <CircleDollarSign className="size-3" /> Cost Controls
             </Link>
             <Link
               to="/data-model"

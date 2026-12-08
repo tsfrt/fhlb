@@ -153,11 +153,13 @@ export function DonutChartView({
   nameKey,
   valueKey,
   height = 240,
+  showLegend = true,
 }: {
   data: Datum[];
   nameKey: string;
   valueKey: string;
   height?: number;
+  showLegend?: boolean;
 }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
@@ -176,7 +178,7 @@ export function DonutChartView({
             <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
           ))}
         </Pie>
-        <Legend wrapperStyle={{ fontSize: 11 }} />
+        {showLegend && <Legend wrapperStyle={{ fontSize: 11 }} />}
       </PieChart>
     </ResponsiveContainer>
   );

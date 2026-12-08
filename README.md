@@ -437,13 +437,45 @@ via `valueFrom`, so no ids are baked into the image.
 dashboard of this app's cost (apps, serving, pipeline, warehouse, Lakebase)
 from `system.billing`.
 
-### Intended delivery model
+### CI/CD (GitHub Actions)
 
-| Event | Result |
-|---|---|
-| Push to a feature branch | Deploy a preview app and a Lakebase branch forked from production |
-| PR to `main` | Approved review required; the only path to `main` |
-| Tag on `main` | Release the production app version; run Prisma migrations on the production branch |
+Delivery is automated by three workflows in `.github/workflows/`. All of them
+authenticate to Databricks with the repo secrets `DATABRICKS_HOST` and
+`DATABRICKS_TOKEN`, install the Databricks CLI + `uv` + `apx`, and target the
+production workspace (`s6slm9`).
+
+| Event | Workflow | Result |
+|---|---|---|
+| PR opened / updated against `main` | `pr-preview.yml` | Validate bundles → fork a Lakebase branch `pr-<N>` from `production` → run pending migrations on it → deploy an isolated preview app `fhlb-cc-pr-<N>` wired to that branch → grant the preview SP UC + Genie + Postgres access → comment the preview URL on the PR |
+| PR closed / merged | `pr-cleanup.yml` | `bundle destroy` the preview app and delete the `pr-<N>` Lakebase branch |
+| Tag `v*` pushed on `main` | `release.yml` | Verify the tag is on `main` → run production migrations → deploy + start the production app → publish GitHub release notes |
+
+`main` is protected: merges require an approved pull request, which is the only
+way changes reach production.
+
+**Lakebase branching.** The app's OLTP state lives in a Lakebase **Autoscaling**
+project (`projects/fhlb`) with a long-lived `production` branch. Each PR forks a
+real data branch off `production` (copy-on-write: full schema + data, isolated
+compute endpoint), so preview apps exercise production-like data without
+touching it. The branch is torn down when the PR closes.
+
+**Migrations.** `prisma/schema.prisma` is the source of truth; `npm run
+migrate:make` regenerates `init.sql` via `prisma migrate diff`. `db/migrate.py`
+deploys pending migrations idempotently — it records applied files in a
+`_fhlb_migrations` table (like `prisma migrate deploy`), so a forked branch that
+inherits the table only runs migrations added in the PR. Production was
+onboarded with `db/migrate.py --baseline`.
+
+**One-time setup.**
+
+```bash
+# Repo secrets for CI auth (host + a Databricks PAT)
+gh secret set DATABRICKS_HOST  -b "https://fevm-serverless-stable-s6slm9.cloud.databricks.com"
+gh secret set DATABRICKS_TOKEN -b "<pat>"
+
+# Protect main: require an approved PR before merge
+gh api -X PUT repos/<owner>/<repo>/branches/main/protection --input .github/branch-protection.json
+```
 
 ---
 
@@ -451,16 +483,15 @@ from `system.billing`.
 
 Called out so they are not mistaken for finished work:
 
-- **CI/CD is not implemented yet.** There are no GitHub Actions workflows in the
-  repo, so the delivery model above is intent, not enforcement. Branch
-  protection should be enabled on `main`.
 - **No automated tests.** Verification today is manual and script-based
-  (`validate_model.py`, SQL smoke tests, `apx dev check`).
+  (`validate_model.py`, SQL smoke tests, `apx dev check`); CI validates bundles
+  and deploys but does not yet run a functional test suite.
 - **Workspace-specific defaults.** Warehouse and Genie space ids in
-  `_config.py` point at the original demo workspace and must be overridden
-  elsewhere.
-- **Migrations are applied by script.** The Prisma schema is the source of truth,
-  but migrations are applied to Lakebase with `db/apply_*.py` rather than
-  `prisma migrate deploy` in CI.
+  `_config.py` point at the original demo workspace; they are overridden per
+  target by `app.yml` / bundle variables.
+- **Migrations deploy via `db/migrate.py`.** Prisma authors the schema and
+  generates the SQL; `db/migrate.py` applies pending migrations idempotently
+  (tracked in `_fhlb_migrations`) rather than invoking `prisma migrate deploy`
+  directly, because Lakebase uses short-lived OAuth credentials.
 - **Synthetic data only.** The models, alerts and anomalies are illustrative.
 - **Genie Agent mode is a beta feature** and needs a workspace admin to enable it.

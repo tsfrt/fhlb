@@ -1725,6 +1725,134 @@ export function useCioModelBacklogSuspense<TData = {
         ...options?.query
     });
 }
+export interface CostByComputeParams {
+    days?: number;
+    scope?: string;
+}
+export const costByCompute = async (params?: CostByComputeParams, options?: RequestInit): Promise<{
+    data: Rows;
+}> =>{
+    const searchParams = new URLSearchParams();
+    if (params?.days != null) searchParams.set("days", String(params?.days));
+    if (params?.scope != null) searchParams.set("scope", String(params?.scope));
+    const queryString = searchParams.toString();
+    const url = queryString ? `/api/cost/by-compute?${queryString}` : "/api/cost/by-compute";
+    const res = await fetch(url, {
+        ...options,
+        method: "GET"
+    });
+    if (!res.ok) {
+        const body = await res.text();
+        let parsed: unknown;
+        try {
+            parsed = JSON.parse(body);
+        } catch  {
+            parsed = body;
+        }
+        throw new ApiError(res.status, res.statusText, parsed);
+    }
+    return {
+        data: await res.json()
+    };
+};
+export const costByComputeKey = (params?: CostByComputeParams)=>{
+    return [
+        "/api/cost/by-compute",
+        params
+    ] as const;
+};
+export function useCostByCompute<TData = {
+    data: Rows;
+}>(options?: {
+    params?: CostByComputeParams;
+    query?: Omit<UseQueryOptions<{
+        data: Rows;
+    }, ApiError, TData>, "queryKey" | "queryFn">;
+}) {
+    return useQuery({
+        queryKey: costByComputeKey(options?.params),
+        queryFn: ()=>costByCompute(options?.params),
+        ...options?.query
+    });
+}
+export function useCostByComputeSuspense<TData = {
+    data: Rows;
+}>(options?: {
+    params?: CostByComputeParams;
+    query?: Omit<UseSuspenseQueryOptions<{
+        data: Rows;
+    }, ApiError, TData>, "queryKey" | "queryFn">;
+}) {
+    return useSuspenseQuery({
+        queryKey: costByComputeKey(options?.params),
+        queryFn: ()=>costByCompute(options?.params),
+        ...options?.query
+    });
+}
+export interface CostDailyTrendParams {
+    days?: number;
+    scope?: string;
+}
+export const costDailyTrend = async (params?: CostDailyTrendParams, options?: RequestInit): Promise<{
+    data: Rows;
+}> =>{
+    const searchParams = new URLSearchParams();
+    if (params?.days != null) searchParams.set("days", String(params?.days));
+    if (params?.scope != null) searchParams.set("scope", String(params?.scope));
+    const queryString = searchParams.toString();
+    const url = queryString ? `/api/cost/daily-trend?${queryString}` : "/api/cost/daily-trend";
+    const res = await fetch(url, {
+        ...options,
+        method: "GET"
+    });
+    if (!res.ok) {
+        const body = await res.text();
+        let parsed: unknown;
+        try {
+            parsed = JSON.parse(body);
+        } catch  {
+            parsed = body;
+        }
+        throw new ApiError(res.status, res.statusText, parsed);
+    }
+    return {
+        data: await res.json()
+    };
+};
+export const costDailyTrendKey = (params?: CostDailyTrendParams)=>{
+    return [
+        "/api/cost/daily-trend",
+        params
+    ] as const;
+};
+export function useCostDailyTrend<TData = {
+    data: Rows;
+}>(options?: {
+    params?: CostDailyTrendParams;
+    query?: Omit<UseQueryOptions<{
+        data: Rows;
+    }, ApiError, TData>, "queryKey" | "queryFn">;
+}) {
+    return useQuery({
+        queryKey: costDailyTrendKey(options?.params),
+        queryFn: ()=>costDailyTrend(options?.params),
+        ...options?.query
+    });
+}
+export function useCostDailyTrendSuspense<TData = {
+    data: Rows;
+}>(options?: {
+    params?: CostDailyTrendParams;
+    query?: Omit<UseSuspenseQueryOptions<{
+        data: Rows;
+    }, ApiError, TData>, "queryKey" | "queryFn">;
+}) {
+    return useSuspenseQuery({
+        queryKey: costDailyTrendKey(options?.params),
+        queryFn: ()=>costDailyTrend(options?.params),
+        ...options?.query
+    });
+}
 export const croConcentration = async (options?: RequestInit): Promise<{
     data: Rows;
 }> =>{

@@ -21,10 +21,24 @@ _TOKEN_TTL = 50 * 60  # refresh well before the 1h expiry
 
 
 class LakebasePool:
-    def __init__(self, ws: WorkspaceClient, instance: str, database: str):
+    """Tier-aware Lakebase pool.
+
+    Pass ``endpoint`` (an Autoscaling endpoint path, e.g.
+    ``projects/fhlb/branches/production/endpoints/primary``) to use the
+    Autoscaling tier. Otherwise ``instance`` selects a Provisioned instance.
+    """
+
+    def __init__(
+        self,
+        ws: WorkspaceClient,
+        instance: str,
+        database: str,
+        endpoint: str | None = None,
+    ):
         self._ws = ws
         self._instance = instance
         self._database = database
+        self._endpoint = endpoint or None
         self._lock = threading.Lock()
         self._token: str | None = None
         self._token_ts: float = 0.0
@@ -33,11 +47,20 @@ class LakebasePool:
         self._user: str | None = None
 
     def _refresh(self) -> None:
-        inst = self._ws.database.get_database_instance(name=self._instance)
-        cred = self._ws.database.generate_database_credential(
-            request_id=str(uuid.uuid4()), instance_names=[self._instance]
-        )
-        self._host = inst.read_write_dns
+        if self._endpoint:
+            # Autoscaling tier: Project > Branch > Endpoint.
+            ep = self._ws.postgres.get_endpoint(name=self._endpoint)
+            self._host = ep.status.hosts.host
+            cred = self._ws.postgres.generate_database_credential(endpoint=self._endpoint)
+            label = self._endpoint
+        else:
+            # Provisioned tier: flat instance.
+            inst = self._ws.database.get_database_instance(name=self._instance)
+            cred = self._ws.database.generate_database_credential(
+                request_id=str(uuid.uuid4()), instance_names=[self._instance]
+            )
+            self._host = inst.read_write_dns
+            label = self._instance
         try:
             self._hostaddr = socket.gethostbyname(self._host) if self._host else None
         except socket.gaierror:
@@ -45,7 +68,7 @@ class LakebasePool:
         self._user = self._ws.current_user.me().user_name
         self._token = cred.token
         self._token_ts = time.time()
-        logger.info("Refreshed Lakebase credential for %s", self._instance)
+        logger.info("Refreshed Lakebase credential for %s", label)
 
     def _conn_str(self) -> str:
         with self._lock:

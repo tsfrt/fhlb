@@ -1,0 +1,63 @@
+name: Release (production)
+
+# Tags on main release a new version of the production app.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-production
+  cancel-in-progress: false
+
+env:
+  DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+  DATABRICKS_CLI: databricks
+  FHLB_LAKEBASE_ENDPOINT: projects/fhlb/branches/production/endpoints/primary
+  FHLB_LAKEBASE_DB: fhlb_app
+
+jobs:
+  release:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify the tag points at a commit on main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $GITHUB_REF_NAME is not on main; refusing to release."
+            exit 1
+          fi
+
+      - uses: databricks/setup-cli@main
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install apx
+        run: |
+          curl -fsSL https://databricks-solutions.github.io/apx/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Apply production database migrations (Prisma / SQL)
+        run: uv run --with "psycopg[binary]" python db/migrate.py
+
+      - name: Build app (frontend + wheel -> .build)
+        working-directory: app
+        run: apx build
+
+      - name: Deploy + release the production app
+        working-directory: app
+        run: |
+          databricks bundle deploy -t s6slm9
+          databricks bundle run fhlb-command-center-app -t s6slm9
+
+      - name: Create GitHub release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag || true

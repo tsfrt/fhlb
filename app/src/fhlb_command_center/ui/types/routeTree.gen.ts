@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './../routes/index'
 import { Route as ArchitectureRouteImport } from './../routes/architecture'
 import { Route as CboRouteImport } from './../routes/cbo'
 import { Route as CfoRouteImport } from './../routes/cfo'
+import { Route as CicdRouteImport } from './../routes/cicd'
 import { Route as CioRouteImport } from './../routes/cio'
+import { Route as CostControlsRouteImport } from './../routes/cost-controls'
 import { Route as CroRouteImport } from './../routes/cro'
 import { Route as DataEngineeringRouteImport } from './../routes/data-engineering'
 import { Route as DataModelRouteImport } from './../routes/data-model'
@@ -39,9 +41,19 @@ const CfoRoute = CfoRouteImport.update({
   path: '/cfo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CicdRoute = CicdRouteImport.update({
+  id: '/cicd',
+  path: '/cicd',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CioRoute = CioRouteImport.update({
   id: '/cio',
   path: '/cio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CostControlsRoute = CostControlsRouteImport.update({
+  id: '/cost-controls',
+  path: '/cost-controls',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CroRoute = CroRouteImport.update({
@@ -70,7 +82,9 @@ export interface FileRoutesByFullPath {
   '/architecture': typeof ArchitectureRoute
   '/cbo': typeof CboRoute
   '/cfo': typeof CfoRoute
+  '/cicd': typeof CicdRoute
   '/cio': typeof CioRoute
+  '/cost-controls': typeof CostControlsRoute
   '/cro': typeof CroRoute
   '/data-engineering': typeof DataEngineeringRoute
   '/data-model': typeof DataModelRoute
@@ -81,7 +95,9 @@ export interface FileRoutesByTo {
   '/architecture': typeof ArchitectureRoute
   '/cbo': typeof CboRoute
   '/cfo': typeof CfoRoute
+  '/cicd': typeof CicdRoute
   '/cio': typeof CioRoute
+  '/cost-controls': typeof CostControlsRoute
   '/cro': typeof CroRoute
   '/data-engineering': typeof DataEngineeringRoute
   '/data-model': typeof DataModelRoute
@@ -93,7 +109,9 @@ export interface FileRoutesById {
   '/architecture': typeof ArchitectureRoute
   '/cbo': typeof CboRoute
   '/cfo': typeof CfoRoute
+  '/cicd': typeof CicdRoute
   '/cio': typeof CioRoute
+  '/cost-controls': typeof CostControlsRoute
   '/cro': typeof CroRoute
   '/data-engineering': typeof DataEngineeringRoute
   '/data-model': typeof DataModelRoute
@@ -106,7 +124,9 @@ export interface FileRouteTypes {
     | '/architecture'
     | '/cbo'
     | '/cfo'
+    | '/cicd'
     | '/cio'
+    | '/cost-controls'
     | '/cro'
     | '/data-engineering'
     | '/data-model'
@@ -117,7 +137,9 @@ export interface FileRouteTypes {
     | '/architecture'
     | '/cbo'
     | '/cfo'
+    | '/cicd'
     | '/cio'
+    | '/cost-controls'
     | '/cro'
     | '/data-engineering'
     | '/data-model'
@@ -128,7 +150,9 @@ export interface FileRouteTypes {
     | '/architecture'
     | '/cbo'
     | '/cfo'
+    | '/cicd'
     | '/cio'
+    | '/cost-controls'
     | '/cro'
     | '/data-engineering'
     | '/data-model'
@@ -140,7 +164,9 @@ export interface RootRouteChildren {
   ArchitectureRoute: typeof ArchitectureRoute
   CboRoute: typeof CboRoute
   CfoRoute: typeof CfoRoute
+  CicdRoute: typeof CicdRoute
   CioRoute: typeof CioRoute
+  CostControlsRoute: typeof CostControlsRoute
   CroRoute: typeof CroRoute
   DataEngineeringRoute: typeof DataEngineeringRoute
   DataModelRoute: typeof DataModelRoute
@@ -177,11 +203,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CfoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cicd': {
+      id: '/cicd'
+      path: '/cicd'
+      fullPath: '/cicd'
+      preLoaderRoute: typeof CicdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cio': {
       id: '/cio'
       path: '/cio'
       fullPath: '/cio'
       preLoaderRoute: typeof CioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cost-controls': {
+      id: '/cost-controls'
+      path: '/cost-controls'
+      fullPath: '/cost-controls'
+      preLoaderRoute: typeof CostControlsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cro': {
@@ -220,7 +260,9 @@ const rootRouteChildren: RootRouteChildren = {
   ArchitectureRoute: ArchitectureRoute,
   CboRoute: CboRoute,
   CfoRoute: CfoRoute,
+  CicdRoute: CicdRoute,
   CioRoute: CioRoute,
+  CostControlsRoute: CostControlsRoute,
   CroRoute: CroRoute,
   DataEngineeringRoute: DataEngineeringRoute,
   DataModelRoute: DataModelRoute,

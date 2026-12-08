@@ -1,0 +1,112 @@
+name: PR preview
+
+# Every PR to main gets an isolated preview app backed by a Lakebase feature
+# branch forked from the production branch.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: preview-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+  DATABRICKS_CLI: databricks
+  PR: ${{ github.event.pull_request.number }}
+  PROJECT: projects/fhlb
+  FHLB_WAREHOUSE_ID: "67dcea64290ee158"
+  FHLB_LAKEBASE_DB: fhlb_app
+
+jobs:
+  preview:
+    # Self-hosted runner lives on an IP-allowlisted network. The guard ensures
+    # this never executes for pull requests opened from a fork (public repo).
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install apx
+        run: |
+          curl -fsSL https://databricks-solutions.github.io/apx/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Build app (frontend + wheel -> .build)
+        working-directory: app
+        run: apx build
+
+      - name: Validate bundles
+        run: |
+          (cd pipeline && databricks bundle validate -t s6slm9)
+          (cd app && databricks bundle validate -t preview --var "pr=$PR")
+
+      - name: Fork a Lakebase feature branch from production
+        id: lb
+        run: |
+          BRANCH="$PROJECT/branches/pr-$PR"
+          # Forking a branch copies production's schema + data and inherits its
+          # read/write endpoint, so no explicit endpoint creation is needed.
+          databricks postgres create-branch "$PROJECT" "pr-$PR" \
+            --json "{\"spec\":{\"source_branch\":\"$PROJECT/branches/production\",\"no_expiry\":true}}" \
+            || echo "branch already exists"
+          # Resolve the branch's read/write endpoint path.
+          EP=$(databricks postgres list-endpoints "$BRANCH" -o json \
+               | python3 -c "import sys,json; print(next(e['name'] for e in json.load(sys.stdin) if e['status']['endpoint_type']=='ENDPOINT_TYPE_READ_WRITE'))")
+          echo "Lakebase feature endpoint: $EP"
+          echo "endpoint=$EP" >> "$GITHUB_OUTPUT"
+
+      - name: Apply migrations to the feature branch
+        env:
+          FHLB_LAKEBASE_ENDPOINT: ${{ steps.lb.outputs.endpoint }}
+        run: uv run --with "psycopg[binary]" python db/migrate.py
+
+      - name: Point the preview app at the feature branch
+        env:
+          EP: ${{ steps.lb.outputs.endpoint }}
+        run: |
+          python3 - <<'PY'
+          import os, re, pathlib
+          p = pathlib.Path("app/app.yml"); t = p.read_text()
+          t = re.sub(
+              r'(FHLB_COMMAND_CENTER_LAKEBASE_ENDPOINT\s*\n\s*value:\s*")[^"]*(")',
+              r"\g<1>" + os.environ["EP"] + r"\g<2>", t)
+          p.write_text(t)
+          print("preview endpoint ->", os.environ["EP"])
+          PY
+
+      - name: Deploy preview app
+        working-directory: app
+        run: databricks bundle deploy -t preview --var "pr=$PR"
+
+      - name: Grant the preview service principal access
+        env:
+          FHLB_LAKEBASE_ENDPOINT: ${{ steps.lb.outputs.endpoint }}
+        run: |
+          SP=$(databricks apps get "fhlb-cc-pr-$PR" -o json \
+               | python3 -c "import sys,json;print(json.load(sys.stdin)['service_principal_client_id'])")
+          echo "preview app SP: $SP"
+          FHLB_APP_SP_CLIENT_ID="$SP" uv run --with databricks-sdk python ci/grant_app_access.py
+          FHLB_APP_SP_CLIENT_ID="$SP" uv run --with "psycopg[binary]" --with databricks-sdk python db/grant_app_role.py
+
+      - name: Start preview app
+        working-directory: app
+        run: databricks bundle run fhlb-command-center-app -t preview --var "pr=$PR"
+
+      - name: Comment preview URL on the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          URL=$(databricks apps get "fhlb-cc-pr-$PR" -o json \
+                | python3 -c "import sys,json;print(json.load(sys.stdin).get('url',''))")
+          BODY=$(printf '### :rocket: Preview deployed\n\n**App:** %s\n**Lakebase branch:** `%s/branches/pr-%s` (forked from production)\n\n_Updated for commit %s._' \
+                 "$URL" "$PROJECT" "$PR" "${GITHUB_SHA::7}")
+          gh pr comment "$PR" --body "$BODY"
