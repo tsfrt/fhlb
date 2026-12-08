@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './../routes/index'
 import { Route as ArchitectureRouteImport } from './../routes/architecture'
 import { Route as CboRouteImport } from './../routes/cbo'
 import { Route as CfoRouteImport } from './../routes/cfo'
+import { Route as CicdRouteImport } from './../routes/cicd'
 import { Route as CioRouteImport } from './../routes/cio'
 import { Route as CroRouteImport } from './../routes/cro'
 import { Route as DataEngineeringRouteImport } from './../routes/data-engineering'
@@ -37,6 +38,11 @@ const CboRoute = CboRouteImport.update({
 const CfoRoute = CfoRouteImport.update({
   id: '/cfo',
   path: '/cfo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CicdRoute = CicdRouteImport.update({
+  id: '/cicd',
+  path: '/cicd',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CioRoute = CioRouteImport.update({
@@ -70,6 +76,7 @@ export interface FileRoutesByFullPath {
   '/architecture': typeof ArchitectureRoute
   '/cbo': typeof CboRoute
   '/cfo': typeof CfoRoute
+  '/cicd': typeof CicdRoute
   '/cio': typeof CioRoute
   '/cro': typeof CroRoute
   '/data-engineering': typeof DataEngineeringRoute
@@ -81,6 +88,7 @@ export interface FileRoutesByTo {
   '/architecture': typeof ArchitectureRoute
   '/cbo': typeof CboRoute
   '/cfo': typeof CfoRoute
+  '/cicd': typeof CicdRoute
   '/cio': typeof CioRoute
   '/cro': typeof CroRoute
   '/data-engineering': typeof DataEngineeringRoute
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/architecture': typeof ArchitectureRoute
   '/cbo': typeof CboRoute
   '/cfo': typeof CfoRoute
+  '/cicd': typeof CicdRoute
   '/cio': typeof CioRoute
   '/cro': typeof CroRoute
   '/data-engineering': typeof DataEngineeringRoute
@@ -106,6 +115,7 @@ export interface FileRouteTypes {
     | '/architecture'
     | '/cbo'
     | '/cfo'
+    | '/cicd'
     | '/cio'
     | '/cro'
     | '/data-engineering'
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/architecture'
     | '/cbo'
     | '/cfo'
+    | '/cicd'
     | '/cio'
     | '/cro'
     | '/data-engineering'
@@ -128,6 +139,7 @@ export interface FileRouteTypes {
     | '/architecture'
     | '/cbo'
     | '/cfo'
+    | '/cicd'
     | '/cio'
     | '/cro'
     | '/data-engineering'
@@ -140,6 +152,7 @@ export interface RootRouteChildren {
   ArchitectureRoute: typeof ArchitectureRoute
   CboRoute: typeof CboRoute
   CfoRoute: typeof CfoRoute
+  CicdRoute: typeof CicdRoute
   CioRoute: typeof CioRoute
   CroRoute: typeof CroRoute
   DataEngineeringRoute: typeof DataEngineeringRoute
@@ -175,6 +188,13 @@ declare module '@tanstack/react-router' {
       path: '/cfo'
       fullPath: '/cfo'
       preLoaderRoute: typeof CfoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cicd': {
+      id: '/cicd'
+      path: '/cicd'
+      fullPath: '/cicd'
+      preLoaderRoute: typeof CicdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cio': {
@@ -220,6 +240,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArchitectureRoute: ArchitectureRoute,
   CboRoute: CboRoute,
   CfoRoute: CfoRoute,
+  CicdRoute: CicdRoute,
   CioRoute: CioRoute,
   CroRoute: CroRoute,
   DataEngineeringRoute: DataEngineeringRoute,
